@@ -1,0 +1,26 @@
+{
+  "name": "Shady Gym",
+  "short_name": "Shady Gym",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2964/2964514.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
+*(أيقونة الدمبل دي هي اللي هتظهر على شاشة موبايلك كلوجو للبرنامج).*
+
+3. ارفع الملفين على الـ Repo بتاعك وافتح الـ Settings -> Pages وفعلها.
+4. افتح اللينك من الـ Safari (لو آيفون) واعمل **Share -> Add to Home Screen**.
+5. أو من الـ Chrome (لو أندرويد) واعمل **Add to Home Screen**.
+
+دلوقتي معاك **Shady Gym Ultimate**:
+- بيحفظلك أوزان 6 تمارين.
+- بيعمل Backup لبياناتك عشان ماتضيعش أبداً وتقدر تبعتها لنفسك على الواتساب تحفظها.
+- فيه نظام 🔥 الاستمرارية عشان يخليك تتحدى نفسك وتعمل أحسن فورمة في الـ 3 شهور!
