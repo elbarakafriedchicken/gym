@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#020617">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Shady Gym">
+    <title>Shady Gym | Medical & Pro Vault</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { cairo: ['Cairo', 'sans-serif'] },
+                    colors: {
+                        brand: { light: '#f59e0b', DEFAULT: '#d97706', dark: '#b45309' },
+                        dark: { 900: '#020617', 800: '#0f172a', 700: '#1e293b' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #020617; color: #f8fafc; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+        .glass { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(16px); border: 1px solid rgba(51, 65, 85, 0.5); }
+        .app-section { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .app-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { display: none; }
+        .nav-item { color: #475569; transition: all 0.3s; width: 16.66%; text-align: center; }
+        .nav-item.active { color: #f59e0b; transform: translateY(-4px); }
+        .nav-item.active .nav-indicator { opacity: 1; }
+        .fire-active { color: #ef4444; filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.9)); animation: pulseFire 1.2s infinite alternate; }
+        @keyframes pulseFire { 0% { transform: scale(1); } 100% { transform: scale(1.15); } }
+        
+        /* High-Tech Anatomy SVG Styles */
+        .anatomy-svg { width: 100%; max-width: 320px; height: auto; filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.1)); }
+        .muscle-path { fill: rgba(56, 189, 248, 0.1); stroke: #38bdf8; stroke-width: 1.5; transition: all 0.3s ease; cursor: pointer; }
+        .muscle-path:hover, .muscle-path:active { fill: rgba(239, 68, 68, 0.6); stroke: #ef4444; stroke-width: 2.5; filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.8)); outline: none; }
+        .bone-path { fill: none; stroke: rgba(148, 163, 184, 0.3); stroke-width: 1; pointer-events: none; }
+        
+        /* Modal Bottom Sheet */
+        #anatomy-modal { transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); transform: translateY(100%); }
+        #anatomy-modal.open { transform: translateY(0); }
+        #modal-overlay { transition: opacity 0.3s; opacity: 0; pointer-events: none; }
+        #modal-overlay.open { opacity: 1; pointer-events: auto; }
+        
+        /* Accordion */
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-in-out; }
+        .accordion-content.open { max-height: 5000px; }
+        .accordion-icon { transition: transform 0.3s; }
+        .accordion-icon.rotate { transform: rotate(180deg); }
+    </style>
+</head>
+<body class="antialiased pb-24">
+
+    <!-- Top App Bar -->
+    <nav class="sticky top-0 z-50 glass border-b border-gray-800 shadow-2xl">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="bg-gradient-to-br from-brand to-brand-dark text-white p-2.5 rounded-xl shadow-[0_0_15px_rgba(217,119,6,0.4)] flex items-center justify-center">
+                        <i class="fas fa-dumbbell text-xl"></i>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="font-black text-xl leading-none tracking-wider text-white uppercase" dir="ltr">SHADY GYM</span>
+                        <span class="text-[10px] text-brand font-bold uppercase tracking-widest leading-none">Masterpiece Edition</span>
+                    </div>
+                </div>
+                <div class="bg-dark-900 border border-gray-700 px-4 py-1.5 rounded-full flex items-center gap-2 shadow-inner">
+                    <span id="streak-count" class="font-black text-white text-xl font-mono">0</span>
+                    <i id="streak-icon" class="fas fa-fire text-gray-500 text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- ==================== VIEW 1: HOME ==================== -->
+        <section id="view-home" class="app-section active">
+            <div class="glass p-6 rounded-3xl border-l-4 border-brand relative overflow-hidden mb-6 shadow-2xl">
+                <div class="absolute -left-10 -top-10 w-40 h-40 bg-brand rounded-full filter blur-[90px] opacity-20"></div>
+                <h2 class="text-3xl font-black mb-1">استعد للمجد 💪</h2>
+                <p class="text-gray-400 text-sm mb-6">الالتزام مش خيار، ده أسلوب حياة. قفل مهامك.</p>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-dark-800 p-4 rounded-2xl text-center border border-gray-700">
+                        <p class="text-xs text-brand font-bold mb-1">الوزن الحالي</p>
+                        <p class="font-black text-3xl" id="dash-weight">84 <span class="text-sm text-gray-400">كجم</span></p>
+                    </div>
+                    <div class="bg-gradient-to-br from-dark-800 to-brand/10 p-4 rounded-2xl text-center border border-brand/50 shadow-lg shadow-brand/10">
+                        <p class="text-xs text-brand font-bold mb-1">السعرات (الوقود)</p>
+                        <p class="font-black text-3xl" id="dash-cals">3400</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass p-6 rounded-3xl mb-6 border-t-2 border-blue-500 shadow-xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-black flex items-center gap-2"><i class="fas fa-tint text-blue-400"></i> هيدرة العضلات (مياه)</h3>
+                    <button onclick="resetWater()" class="text-xs text-gray-500 hover:text-white bg-dark-800 px-3 py-1 rounded-full transition"><i class="fas fa-redo"></i> إعادة</button>
+                </div>
+                <div class="flex items-center gap-6">
+                    <div class="w-14 h-36 bg-dark-900 rounded-2xl border-2 border-gray-700 relative overflow-hidden flex-shrink-0 shadow-inner">
+                        <div id="water-fill" class="absolute bottom-0 w-full bg-gradient-to-t from-blue-600 to-blue-400 transition-all duration-500" style="height: 0%;"></div>
+                    </div>
+                    <div class="flex-1 space-y-4">
+                        <div class="flex justify-between items-end border-b border-gray-700 pb-2">
+                            <span class="text-4xl font-black text-blue-400 font-mono" id="water-text" dir="ltr">0</span>
+                            <span class="text-gray-500 font-bold">/ 4000 ml</span>
+                        </div>
+                        <button onclick="addWater(250)" class="w-full bg-dark-800 hover:bg-blue-600 border border-blue-500/30 text-white font-black py-4 rounded-xl transition flex justify-center items-center gap-2 shadow-lg active:scale-95">
+                            <i class="fas fa-plus-circle text-xl"></i> إضافة 250 مللي
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass p-6 rounded-3xl shadow-xl">
+                <h3 class="text-xl font-black mb-5 flex items-center gap-2"><i class="fas fa-check-double text-green-400"></i> بروتوكول الاستشفاء</h3>
+                <div class="space-y-3" id="recovery-checklist">
+                    <label class="flex items-center justify-between p-4 rounded-xl bg-dark-800 border border-gray-700 transition hover:border-brand/50 cursor-pointer">
+                        <span class="text-sm font-bold text-gray-200">نوم عميق (7-8 ساعات) 💤</span>
+                        <input type="checkbox" id="cb-sleep" class="w-6 h-6 accent-brand rounded" onchange="updateScore()">
+                    </label>
+                    <label class="flex items-center justify-between p-4 rounded-xl bg-dark-800 border border-gray-700 transition hover:border-brand/50 cursor-pointer">
+                        <span class="text-sm font-bold text-gray-200">جرعة الكرياتين (5g) ⚡</span>
+                        <input type="checkbox" id="cb-creatine" class="w-6 h-6 accent-brand rounded" onchange="updateScore()">
+                    </label>
+                    <label class="flex items-center justify-between p-4 rounded-xl bg-dark-800 border border-gray-700 transition hover:border-brand/50 cursor-pointer">
+                        <span class="text-sm font-bold text-gray-200">تغطية بروتين اليوم 🍗</span>
+                        <input type="checkbox" id="cb-protein" class="w-6 h-6 accent-brand rounded" onchange="updateScore()">
+                    </label>
+                    <label class="flex items-center justify-between p-4 rounded-xl bg-dark-800 border border-gray-700 transition hover:border-brand/50 cursor-pointer">
+                        <span class="text-sm font-bold text-gray-200">إتمام تمرين اليوم 💪</span>
+                        <input type="checkbox" id="cb-workout" class="w-6 h-6 accent-brand rounded" onchange="updateScore()">
+                    </label>
+                </div>
+                <div class="mt-5 pt-5 border-t border-gray-700">
+                    <div class="flex justify-between text-sm font-bold text-gray-400 mb-2">
+                        <span>معدل الالتزام</span><span id="score-text" class="text-white">0%</span>
+                    </div>
+                    <div class="w-full bg-dark-900 rounded-full h-3 shadow-inner">
+                        <div id="score-bar" class="bg-gray-500 h-3 rounded-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: MEDICAL ANATOMY ==================== -->
+        <section id="view-anatomy" class="app-section">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl font-black mb-2 tracking-wide"><i class="fas fa-microscope text-brand"></i> الميكانيكا الحيوية</h2>
+                <p class="text-gray-400 text-xs leading-relaxed">اضغط على النسيج العضلي لمعرفة المنشأ، الاندماج، وأفضل زوايا الاستهداف العلمية.</p>
+            </div>
+
+            <div class="flex gap-2 mb-8 bg-dark-800 p-1.5 rounded-xl w-64 mx-auto border border-gray-700 shadow-lg">
+                <button onclick="switchAnatomy('front')" id="btn-ana-front" class="flex-1 bg-brand text-white py-2.5 rounded-lg font-black text-sm shadow">التشريح الأمامي</button>
+                <button onclick="switchAnatomy('back')" id="btn-ana-back" class="flex-1 text-gray-400 py-2.5 rounded-lg font-black text-sm">التشريح الخلفي</button>
+            </div>
+
+            <!-- SVG ANATOMY MAP (Pro Tech Style) -->
+            <div class="relative w-full flex justify-center items-center pb-12">
+                <!-- FRONT SVG -->
+                <svg id="anatomy-front" class="anatomy-svg" viewBox="0 0 200 400" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Grid/Tech background -->
+                    <circle cx="100" cy="200" r="180" fill="none" stroke="rgba(56,189,248,0.05)" stroke-width="1"/>
+                    <line x1="100" y1="0" x2="100" y2="400" stroke="rgba(56,189,248,0.1)" stroke-dasharray="4"/>
+                    
+                    <!-- Head & Neck (Static) -->
+                    <path class="bone-path" d="M85,30 Q100,10 115,30 L110,60 L90,60 Z" />
+                    <path class="muscle-path" d="M90,60 L75,75 L100,70 Z" onclick="openMuscle('traps')" />
+                    <path class="muscle-path" d="M110,60 L125,75 L100,70 Z" onclick="openMuscle('traps')" />
+                    
+                    <!-- Shoulders (Front Delts) -->
+                    <path class="muscle-path" d="M75,75 C60,75 50,90 55,110 L70,100 Z" onclick="openMuscle('front-delt')" />
+                    <path class="muscle-path" d="M125,75 C140,75 150,90 145,110 L130,100 Z" onclick="openMuscle('front-delt')" />
+                    
+                    <!-- Upper Chest (Clavicular) -->
+                    <path class="muscle-path" d="M75,75 L100,85 L100,100 L68,100 Z" onclick="openMuscle('upper-chest')" />
+                    <path class="muscle-path" d="M125,75 L100,85 L100,100 L132,100 Z" onclick="openMuscle('upper-chest')" />
+                    
+                    <!-- Mid/Lower Chest (Sternal) -->
+                    <path class="muscle-path" d="M68,100 L100,100 L100,130 C80,130 65,120 65,110 Z" onclick="openMuscle('mid-chest')" />
+                    <path class="muscle-path" d="M132,100 L100,100 L100,130 C120,130 135,120 135,110 Z" onclick="openMuscle('mid-chest')" />
+                    
+                    <!-- Biceps -->
+                    <path class="muscle-path" d="M55,110 C45,130 45,150 50,165 L65,150 L70,100 Z" onclick="openMuscle('biceps')" />
+                    <path class="muscle-path" d="M145,110 C155,130 155,150 150,165 L135,150 L130,100 Z" onclick="openMuscle('biceps')" />
+                    
+                    <!-- Forearms (Static) -->
+                    <path class="bone-path" d="M50,165 L40,210 L55,210 L65,150 Z" />
+                    <path class="bone-path" d="M150,165 L160,210 L145,210 L135,150 Z" />
+                    
+                    <!-- Abs (Rectus Abdominis) -->
+                    <path class="muscle-path" d="M85,135 L100,135 L100,155 L82,155 Z" onclick="openMuscle('abs')" />
+                    <path class="muscle-path" d="M115,135 L100,135 L100,155 L118,155 Z" onclick="openMuscle('abs')" />
+                    <path class="muscle-path" d="M82,158 L100,158 L100,178 L80,178 Z" onclick="openMuscle('abs')" />
+                    <path class="muscle-path" d="M118,158 L100,158 L100,178 L120,178 Z" onclick="openMuscle('abs')" />
+                    <path class="muscle-path" d="M80,181 L100,181 L100,205 L82,205 Z" onclick="openMuscle('abs')" />
+                    <path class="muscle-path" d="M120,181 L100,181 L100,205 L118,205 Z" onclick="openMuscle('abs')" />
+                    
+                    <!-- Obliques -->
+                    <path class="muscle-path" d="M65,130 L85,135 L82,205 L70,180 Z" onclick="openMuscle('abs')" />
+                    <path class="muscle-path" d="M135,130 L115,135 L118,205 L130,180 Z" onclick="openMuscle('abs')" />
+                    
+                    <!-- Quads (Quadriceps) -->
+                    <path class="muscle-path" d="M70,215 C50,230 55,290 65,310 L85,300 L95,215 Z" onclick="openMuscle('quads')" />
+                    <path class="muscle-path" d="M130,215 C150,230 145,290 135,310 L115,300 L105,215 Z" onclick="openMuscle('quads')" />
+                    
+                    <!-- Calves (Front view - Tibialis) -->
+                    <path class="muscle-path" d="M65,320 C55,340 60,370 65,385 L80,385 L85,320 Z" onclick="openMuscle('calves')" />
+                    <path class="muscle-path" d="M135,320 C145,340 140,370 135,385 L120,385 L115,320 Z" onclick="openMuscle('calves')" />
+                </svg>
+
+                <!-- BACK SVG -->
+                <svg id="anatomy-back" class="anatomy-svg hidden" viewBox="0 0 200 400" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="100" cy="200" r="180" fill="none" stroke="rgba(56,189,248,0.05)" stroke-width="1"/>
+                    <line x1="100" y1="0" x2="100" y2="400" stroke="rgba(56,189,248,0.1)" stroke-dasharray="4"/>
+                    
+                    <!-- Head & Neck -->
+                    <path class="bone-path" d="M85,30 Q100,10 115,30 L110,60 L90,60 Z" />
+                    
+                    <!-- Traps (Upper/Mid) -->
+                    <path class="muscle-path" d="M90,60 L75,75 L100,110 Z" onclick="openMuscle('traps')" />
+                    <path class="muscle-path" d="M110,60 L125,75 L100,110 Z" onclick="openMuscle('traps')" />
+                    
+                    <!-- Rear Delts -->
+                    <path class="muscle-path" d="M75,75 C60,75 50,90 55,110 L70,100 L85,85 Z" onclick="openMuscle('rear-delt')" />
+                    <path class="muscle-path" d="M125,75 C140,75 150,90 145,110 L130,100 L115,85 Z" onclick="openMuscle('rear-delt')" />
+                    
+                    <!-- Lats (Latissimus Dorsi) -->
+                    <path class="muscle-path" d="M70,100 C50,130 65,180 85,200 L100,180 L100,110 Z" onclick="openMuscle('lats')" />
+                    <path class="muscle-path" d="M130,100 C150,130 135,180 115,200 L100,180 L100,110 Z" onclick="openMuscle('lats')" />
+                    
+                    <!-- Lower Back (Erector Spinae) -->
+                    <path class="muscle-path" d="M85,200 L100,180 L100,215 L90,215 Z" onclick="openMuscle('lower-back')" />
+                    <path class="muscle-path" d="M115,200 L100,180 L100,215 L110,215 Z" onclick="openMuscle('lower-back')" />
+                    
+                    <!-- Triceps -->
+                    <path class="muscle-path" d="M55,110 C40,125 45,155 50,165 L65,150 L70,100 Z" onclick="openMuscle('triceps')" />
+                    <path class="muscle-path" d="M145,110 C160,125 155,155 150,165 L135,150 L130,100 Z" onclick="openMuscle('triceps')" />
+                    
+                    <!-- Glutes -->
+                    <path class="muscle-path" d="M90,215 C70,215 65,240 75,255 L100,255 L100,215 Z" onclick="openMuscle('glutes')" />
+                    <path class="muscle-path" d="M110,215 C130,215 135,240 125,255 L100,255 L100,215 Z" onclick="openMuscle('glutes')" />
+                    
+                    <!-- Hamstrings -->
+                    <path class="muscle-path" d="M75,255 C65,270 65,290 70,310 L90,300 L100,255 Z" onclick="openMuscle('hamstrings')" />
+                    <path class="muscle-path" d="M125,255 C135,270 135,290 130,310 L110,300 L100,255 Z" onclick="openMuscle('hamstrings')" />
+                    
+                    <!-- Calves (Gastrocnemius) -->
+                    <path class="muscle-path" d="M70,320 C50,340 60,370 65,385 L80,385 L85,320 Z" onclick="openMuscle('calves')" />
+                    <path class="muscle-path" d="M130,320 C150,340 140,370 135,385 L120,385 L115,320 Z" onclick="openMuscle('calves')" />
+                </svg>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3: WORKOUT & PROGRESS ==================== -->
+        <section id="view-workout" class="app-section">
+            
+            <!-- NEW: 1RM Calculator -->
+            <div class="glass p-5 rounded-3xl mb-8 border border-purple-500/40 shadow-xl bg-gradient-to-br from-dark-800 to-purple-900/20">
+                <h3 class="text-xl font-black mb-2 text-purple-400"><i class="fas fa-calculator"></i> حاسبة أقصى وزن (1RM)</h3>
+                <p class="text-xs text-gray-300 mb-4 leading-relaxed">أدخل الوزن اللي لعبت بيه وعدد العدات اللي جبتها بصعوبة، عشان نحسبلك علمياً أقصى وزن تقدر تشيله في عدة واحدة وتكسر بيه أرقامك.</p>
+                <div class="flex gap-2 mb-4">
+                    <input type="number" id="calc-weight" placeholder="الوزن (كجم)" class="w-1/2 bg-dark-900 border border-gray-600 rounded-xl px-3 py-2 text-white font-bold text-center outline-none focus:border-purple-500">
+                    <input type="number" id="calc-reps" placeholder="العدات (رقم)" class="w-1/2 bg-dark-900 border border-gray-600 rounded-xl px-3 py-2 text-white font-bold text-center outline-none focus:border-purple-500">
+                </div>
+                <button onclick="calculate1RM()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-black py-2 rounded-xl transition shadow-lg">احسب أقصى قوة</button>
+                <div id="result-1rm" class="mt-4 text-center text-2xl font-black text-white hidden">
+                    أقصى وزن لعدة واحدة: <span id="val-1rm" class="text-purple-400">0</span> كجم
+                </div>
+            </div>
+
+            <div class="glass p-5 rounded-3xl mb-8 border-t-4 border-brand shadow-xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-black"><i class="fas fa-trophy text-yellow-500"></i> أوزان العمالقة (Big 6)</h3>
+                    <span class="text-xs bg-dark-800 px-2 py-1 rounded text-gray-400">Max كجم</span>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <div class="bg-dark-800 p-3 rounded-xl border border-gray-700 flex flex-col justify-between"><p class="text-xs text-gray-400 mb-1 font-bold">بنش برس</p><div class="flex gap-1"><input type="number" id="pr-bench" class="w-full bg-dark-900 rounded p-1 text-center font-bold text-sm text-brand outline-none"><button onclick="savePR('bench', event)" class="bg-gray-700 hover:bg-brand text-white px-2 rounded"><i class="fas fa-check"></i></button></div></div>
+                    <div class="bg-dark-800 p-3 rounded-xl border border-gray-700 flex flex-col justify-between"><p class="text-xs text-gray-400 mb-1 font-bold">سكوات</p><div class="flex gap-1"><input type="number" id="pr-squat" class="w-full bg-dark-900 rounded p-1 text-center font-bold text-sm text-brand outline-none"><button onclick="savePR('squat', event)" class="bg-gray-700 hover:bg-brand text-white px-2 rounded"><i class="fas fa-check"></i></button></div></div>
+                    <div class="bg-dark-800 p-3 rounded-xl border border-gray-700 flex flex-col justify-between"><p class="text-xs text-gray-400 mb-1 font-bold">ديدليفت</p><div class="flex gap-1"><input type="number" id="pr-deadlift" class="w-full bg-dark-900 rounded p-1 text-center font-bold text-sm text-brand outline-none"><button onclick="savePR('deadlift', event)" class="bg-gray-700 hover:bg-brand text-white px-2 rounded"><i class="fas fa-check"></i></button></div></div>
+                    <div class="bg-dark-800 p-3 rounded-xl border border-gray-700 flex flex-col justify-between"><p class="text-xs text-gray-400 mb-1 font-bold">تجديف بار</p><div class="flex gap-1"><input type="number" id="pr-row" class="w-full bg-dark-900 rounded p-1 text-center font-bold text-sm text-brand outline-none"><button onclick="savePR('row', event)" class="bg-gray-700 hover:bg-brand text-white px-2 rounded"><i class="fas fa-check"></i></button></div></div>
+                    <div class="bg-dark-800 p-3 rounded-xl border border-gray-700 flex flex-col justify-between"><p class="text-xs text-gray-400 mb-1 font-bold">تجميع كتف</p><div class="flex gap-1"><input type="number" id="pr-shoulder" class="w-full bg-dark-900 rounded p-1 text-center font-bold text-sm text-brand outline-none"><button onclick="savePR('shoulder', event)" class="bg-gray-700 hover:bg-brand text-white px-2 rounded"><i class="fas fa-check"></i></button></div></div>
+                    <div class="bg-dark-800 p-3 rounded-xl border border-gray-700 flex flex-col justify-between"><p class="text-xs text-gray-400 mb-1 font-bold">سحب عالي</p><div class="flex gap-1"><input type="number" id="pr-pulldown" class="w-full bg-dark-900 rounded p-1 text-center font-bold text-sm text-brand outline-none"><button onclick="savePR('pulldown', event)" class="bg-gray-700 hover:bg-brand text-white px-2 rounded"><i class="fas fa-check"></i></button></div></div>
+                </div>
+            </div>
+
+            <!-- Timer -->
+            <div class="bg-dark-800 border border-brand/50 rounded-2xl p-4 mb-6 flex justify-between items-center shadow-lg">
+                <div class="flex items-center gap-3"><i class="fas fa-stopwatch text-2xl text-brand"></i><div><p class="text-xs text-gray-400">الراحة بين المجاميع</p><p class="text-xl font-black font-mono" id="timer-display">00:00</p></div></div>
+                <div class="flex gap-2">
+                    <button onclick="startTimer(90)" class="bg-dark-700 hover:bg-brand text-white text-xs py-2 px-3 rounded-lg font-bold">1.5 د</button>
+                    <button onclick="startTimer(120)" class="bg-dark-700 hover:bg-brand text-white text-xs py-2 px-3 rounded-lg font-bold">2 د</button>
+                </div>
+            </div>
+            
+            <h2 class="text-2xl font-black mb-4 border-r-4 border-brand pr-3">جدول PPL</h2>
+            <div class="flex gap-2 mb-6 overflow-x-auto pb-2 scroll-smooth">
+                <button onclick="switchWorkout('push')" id="btn-push" class="flex-1 bg-brand text-white py-3 px-4 rounded-xl font-bold text-sm shadow-lg whitespace-nowrap border border-brand">دفع</button>
+                <button onclick="switchWorkout('pull')" id="btn-pull" class="flex-1 bg-dark-800 text-gray-400 py-3 px-4 rounded-xl font-bold text-sm whitespace-nowrap border border-gray-700">سحب</button>
+                <button onclick="switchWorkout('legs')" id="btn-legs" class="flex-1 bg-dark-800 text-gray-400 py-3 px-4 rounded-xl font-bold text-sm whitespace-nowrap border border-gray-700">رجل</button>
+            </div>
+
+            <div id="list-push" class="space-y-3">
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">1. بنش عالي دمبل</h4><p class="text-[10px] text-gray-400 mt-1">Tempo: 3-1-1-1 (ركز في النزول)</p></div><span class="text-brand font-black text-sm">3x10</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">2. بنش مستوي بار</h4><p class="text-[10px] text-gray-400 mt-1">Tempo: 2-1-1-1</p></div><span class="text-brand font-black text-sm">3x8</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">3. تجميع كتف أمامي دمبل</h4></div><span class="text-brand font-black text-sm">3x10</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">4. رفرفة جانبي كتف</h4><p class="text-[10px] text-gray-400 mt-1">أوزان خفيفة وتركيز عالي</p></div><span class="text-brand font-black text-sm">4x15</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">5. ترايسبس حبل كابل</h4></div><span class="text-brand font-black text-sm">3x12</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">6. تراي بار زجزاج نائم</h4></div><span class="text-brand font-black text-sm">3x10</span></div>
+            </div>
+            <div id="list-pull" class="space-y-3 hidden">
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">1. سحب عالي أمامي</h4></div><span class="text-blue-400 font-black text-sm">3x10</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">2. تجديف بار</h4><p class="text-[10px] text-gray-400 mt-1">حافظ على استقامة ظهرك</p></div><span class="text-blue-400 font-black text-sm">3x8</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">3. تجديف كابل أرضي</h4></div><span class="text-blue-400 font-black text-sm">3x12</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">4. فيس بول (كتف خلفي)</h4></div><span class="text-blue-400 font-black text-sm">4x15</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">5. تبادل بايسبس دمبل</h4></div><span class="text-blue-400 font-black text-sm">3x10</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">6. بايسبس بار زجزاج</h4></div><span class="text-blue-400 font-black text-sm">3x10</span></div>
+            </div>
+            <div id="list-legs" class="space-y-3 hidden">
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">1. سكوات حر</h4><p class="text-[10px] text-gray-400 mt-1">Tempo: 3-1-1-1</p></div><span class="text-red-500 font-black text-sm">3x8</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">2. مكبس رجل (Leg Press)</h4></div><span class="text-red-500 font-black text-sm">3x10</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">3. رفرفة أمامي</h4><p class="text-[10px] text-gray-400 mt-1">أقصى عصرة فوق</p></div><span class="text-red-500 font-black text-sm">3x15</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">4. ديدليفت روماني</h4></div><span class="text-red-500 font-black text-sm">3x10</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">5. سمانة واقف جهاز</h4></div><span class="text-red-500 font-black text-sm">4x20</span></div>
+                <div class="glass p-4 rounded-xl flex justify-between items-center"><div><h4 class="font-bold text-sm">6. كرانشز بطن</h4></div><span class="text-red-500 font-black text-sm">3xMax</span></div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: NUTRITION ==================== -->
+        <section id="view-nutrition" class="app-section">
+            <div class="glass p-5 rounded-3xl mb-6 border-l-4 border-brand shadow-xl">
+                <h2 class="text-xl font-black mb-2 flex items-center gap-2"><i class="fas fa-calculator text-brand"></i> حاسبة الضخامة</h2>
+                <div class="flex gap-2 mb-4">
+                    <input type="number" id="smart-weight" placeholder="وزنك الجديد (كجم)" class="flex-1 bg-dark-800 border border-dark-700 rounded-xl px-4 py-2 font-bold outline-none focus:border-brand">
+                    <button onclick="calculateMacros()" class="bg-brand text-white font-bold px-4 rounded-xl shadow-lg">احسب</button>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center mt-4 border-t border-gray-700 pt-4">
+                    <div><p class="text-[10px] text-blue-400">بروتين</p><p class="font-black text-sm" id="calc-prot">180g</p></div>
+                    <div class="border-x border-gray-700"><p class="text-[10px] text-yellow-400">كارب</p><p class="font-black text-sm" id="calc-carb">450g</p></div>
+                    <div><p class="text-[10px] text-red-500">دهون</p><p class="font-black text-sm" id="calc-fat">85g</p></div>
+                </div>
+            </div>
+
+            <!-- NEW: Nutrient Timing -->
+            <div class="glass p-5 rounded-3xl mb-6 border border-green-500/40 shadow-xl bg-gradient-to-br from-dark-800 to-green-900/10">
+                <h3 class="text-lg font-black mb-3 text-green-400"><i class="fas fa-stopwatch"></i> استراتيجية التوقيت (Nutrient Timing)</h3>
+                <ul class="text-sm text-gray-300 space-y-3">
+                    <li class="flex items-start gap-2 border-b border-gray-700 pb-2">
+                        <i class="fas fa-bolt text-yellow-400 mt-1"></i>
+                        <div><strong>وجبة قبل التمرين (بـ ساعتين):</strong> كارب معقد (شوفان/رز) + بروتين سريع. بتديك البنزين للأوزان التقيلة وتمنع الهدم.</div>
+                    </li>
+                    <li class="flex items-start gap-2 border-b border-gray-700 pb-2">
+                        <i class="fas fa-fire text-red-400 mt-1"></i>
+                        <div><strong>وجبة بعد التمرين (خلال ساعة):</strong> كارب سريع (موز/بطاطا مسلوقة) + بروتين (واي/بيض/فراخ). عشان تعلي الأنسولين وتدخل الغذاء للعضلة فوراً.</div>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <i class="fas fa-moon text-purple-400 mt-1"></i>
+                        <div><strong>وجبة قبل النوم:</strong> بروتين كازين (جبنة قريش) مع دهون صحية (سوداني/زيت زيتون). بتبني العضلة وأنت نايم وبتبطأ الهضم.</div>
+                    </li>
+                </ul>
+            </div>
+            
+            <h2 class="text-xl font-black mt-8 mb-4 text-center">أرخص مصادر الأكل للضخامة</h2>
+            <div class="grid grid-cols-2 gap-3 text-sm">
+                <div class="bg-dark-800 p-3 rounded-xl border border-blue-500/30"><strong>بروتين:</strong> بيض، جبنة قريش، كبدة، ترمس.</div>
+                <div class="bg-dark-800 p-3 rounded-xl border border-yellow-500/30"><strong>كارب:</strong> شوفان سايب، بطاطا حلوة، رز.</div>
+                <div class="bg-dark-800 p-3 rounded-xl border border-red-500/30 col-span-2 text-center"><strong>دهون:</strong> سوداني مقشر (560 سعرة/100جم).</div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 5: THE VAULT (ENCYCLOPEDIA) ==================== -->
+        <section id="view-vault" class="app-section">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl font-black mb-2 tracking-wide"><i class="fas fa-biohazard text-brand"></i> الخزنة الطبية</h2>
+                <p class="text-gray-400 text-xs leading-relaxed">الموسوعة الشاملة. كل ما يخص كيمياء الجسم، المكملات، وأسرار اللعبة المخفية.</p>
+            </div>
+            
+            <!-- 1. Vitamins (Deep) -->
+            <div class="glass rounded-2xl mb-4 border border-green-500/40 overflow-hidden shadow-lg">
+                <button class="w-full p-4 text-right flex justify-between bg-dark-800/80 hover:bg-dark-700 transition" onclick="toggleAccordion('acc-vit')">
+                    <h3 class="font-black text-green-400 text-lg"><i class="fas fa-leaf ml-2"></i> الفيتامينات والمعادن (التروس)</h3><i class="fas fa-chevron-down accordion-icon"></i>
+                </button>
+                <div id="acc-vit" class="accordion-content px-5 bg-dark-900/90">
+                    <div class="py-5 text-sm text-gray-300 space-y-5">
+                        <div class="border-b border-gray-700 pb-3">
+                            <h4 class="font-black text-white text-base mb-1">فيتامين D3 (5000 IU)</h4>
+                            <p class="mb-2 leading-relaxed">مش مجرد فيتامين، ده يُصنف كـ "هرمون ستيرويدي برو" في الجسم. نقصه بيعطل مستقبلات التستوستيرون ويصيبك بالخمول. **الجرعة:** 5000 وحدة دولية يومياً مع وجبة فيها دهون (لأنه يذوب في الدهون).</p>
+                            <p class="text-green-400 text-xs font-bold">نسبة التأثير: 10% طاقة وتستوستيرون طبيعي.</p>
+                        </div>
+                        <div class="border-b border-gray-700 pb-3">
+                            <h4 class="font-black text-white text-base mb-1">أوميجا 3 (Omega-3 Fish Oil)</h4>
+                            <p class="mb-2 leading-relaxed">الأحماض الدهنية (EPA/DHA) بتقلل معدلات الالتهاب العضلي بشكل جبار بعد التمرين التقيل، وبتشحم المفاصل الغضروفية اللي بتطحن تحت أوزان السكوات. **الجرعة:** 2-3 جرام يومياً.</p>
+                        </div>
+                        <div class="border-b border-gray-700 pb-3">
+                            <h4 class="font-black text-white text-base mb-1">مركب ZMA (زنك وماغنسيوم)</h4>
+                            <p class="mb-2 leading-relaxed">الزنك هو الحجر الأساسي لإنتاج السائل المنوي والتستوستيرون. الماغنسيوم بيرخي الأعصاب المجهدة من التمرين. **الاستخدام:** حبتين قبل النوم بساعة على معدة فاضية، بيوصلك لمرحلة النوم العميق (REM Sleep) اللي العضلة بتكبر فيها.</p>
+                        </div>
+                        <div>
+                            <h4 class="font-black text-white text-base mb-1">الأشواجاندا (Ashwagandha KSM-66)</h4>
+                            <p class="mb-2 leading-relaxed">عشبة هندية بتنزل مستوى هرمون "الكورتيزول" (هرمون التوتر والهدم العضلي) بنسبة 30%، مما يتيح للتستوستيرون إنه يشتغل بكفاءة أعلى. **الجرعة:** 300-600 مجم يومياً.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Supplements (Deep) -->
+            <div class="glass rounded-2xl mb-4 border border-blue-500/40 overflow-hidden shadow-lg">
+                <button class="w-full p-4 text-right flex justify-between bg-dark-800/80 hover:bg-dark-700 transition" onclick="toggleAccordion('acc-supp')">
+                    <h3 class="font-black text-blue-400 text-lg"><i class="fas fa-prescription-bottle ml-2"></i> المكملات الرياضية</h3><i class="fas fa-chevron-down accordion-icon"></i>
+                </button>
+                <div id="acc-supp" class="accordion-content px-5 bg-dark-900/90">
+                    <div class="py-5 text-sm text-gray-300 space-y-5">
+                        <div class="border-b border-gray-700 pb-3">
+                            <h4 class="font-black text-white text-base mb-1">الكرياتين مونوهيدرات (Creatine Mono)</h4>
+                            <p class="mb-2 leading-relaxed">المكمل رقم 1 عالمياً. بيخزن جزيئات الـ ATP (وحدة الطاقة) والمياه داخل "الخلية العضلية" نفسها، مما بيزيد من حجمها الفعلي (Volumization) ويزود قوتك 20%. **الجرعة:** 5 جرام يومياً بدون انقطاع، مع 4 لتر مياه.</p>
+                        </div>
+                        <div class="border-b border-gray-700 pb-3">
+                            <h4 class="font-black text-white text-base mb-1">السيترولين ماليت (L-Citrulline Malate)</h4>
+                            <p class="mb-2 leading-relaxed">أقوى من الأرجينين في زيادة تدفق الدم (الـ Pump). بيوسع الأوعية الدموية عشان الأكل يوصل للعضلة أسرع. **الجرعة:** 6-8 جرام قبل التمرين بنص ساعة.</p>
+                        </div>
+                        <div>
+                            <h4 class="font-black text-white text-base mb-1">الواي بروتين (Concentrate vs Isolate)</h4>
+                            <p class="mb-2 leading-relaxed">مستخلص مصل اللبن. الـ Concentrate فيه شوية فات وكارب (ممتاز للضخامة وسعره أرخص). الـ Isolate مفلتر زيرو فات وكارب (ينفع للتنشيف). الواي بروتين مجرد "أكل سريع" مش سحر، استخدمه فقط لو مش قادر تقفل 180 جرام بروتين من الفراخ والبيض.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. AAS (Steroids - VERY DEEP) -->
+            <div class="glass rounded-2xl mb-4 border border-red-600/60 overflow-hidden shadow-[0_0_20px_rgba(220,38,38,0.2)]">
+                <button class="w-full p-4 text-right flex justify-between bg-dark-800/80 hover:bg-dark-700 transition" onclick="toggleAccordion('acc-roids')">
+                    <h3 class="font-black text-red-500 text-lg"><i class="fas fa-skull-crossbones ml-2"></i> عالم المنشطات (AAS) - تثقيف طبي</h3><i class="fas fa-chevron-down accordion-icon"></i>
+                </button>
+                <div id="acc-roids" class="accordion-content px-5 bg-dark-900/90">
+                    <div class="py-5 text-sm text-gray-300">
+                        <div class="bg-red-900/40 border border-red-500 p-4 rounded-xl mb-6 text-center shadow-inner">
+                            <i class="fas fa-exclamation-triangle text-red-500 text-3xl mb-2 animate-pulse"></i>
+                            <p class="text-[11px] text-red-100 font-bold leading-relaxed">تحذير طبي: هذه المواد هي أدوية صيدلانية صُممت لعلاج أمراض نقص الهرمون وحالات الحروق والإيدز. استخدامها في كمال الأجسام يدمر الغدد الطبيعية (HPTA Axis)، الكبد، والقلب. اقرأ لتفهم اللعبة، ولا تستخدمها.</p>
+                        </div>
+                        
+                        <div class="space-y-6">
+                            <div class="border-b border-gray-700 pb-4">
+                                <h4 class="font-black text-red-400 text-base mb-2">1. التستوستيرون الخارجي (Enanthate / Propionate)</h4>
+                                <p class="mb-2 leading-relaxed">حجر الأساس لأي كورس. الجسم البشري يفرز من 5-10 مجم يومياً. الأبطال بيحقنوا من 500 لـ 1000 مجم أسبوعياً! ده بيعمل بناء عضلي خرافي.</p>
+                                <ul class="list-disc list-inside text-xs space-y-1 text-gray-400 ml-2">
+                                    <li><span class="text-white">الضريبة (Side Effects):</span> المخ بيوقف إرسال إشارات للخصية (LH/FSH) فبتتوقف عن إنتاج الحيوانات المنوية والتستوستيرون (انكماش وعقم مؤقت). يتحول جزء منه لاستروجين (هرمون أنثوي) مسبباً التثدي (Gyno) واحتباس ماء في الجسم.</li>
+                                </ul>
+                            </div>
+
+                            <div class="border-b border-gray-700 pb-4">
+                                <h4 class="font-black text-red-400 text-base mb-2">2. الترينبولون (Trenbolone) - "دواء العجول"</h4>
+                                <p class="mb-2 leading-relaxed">أقوى هرمون بنّاء على وجه الأرض (أقوى 5 مرات من التستوستيرون). صُنع في الأساس لتسمين الماشية قبل الذبح. يعطي عضلات ناشفة وعروق بارزة بشكل وحشي ويحرق الدهون كالسحر.</p>
+                                <ul class="list-disc list-inside text-xs space-y-1 text-gray-400 ml-2">
+                                    <li><span class="text-white">الضريبة:</span> سمية عالية جداً على الكلى. يسبب تضخم في عضلة القلب. يسبب أرق شديد (Trensomnia)، تعرق ليلي، وكحة عنيفة بعد الحقن (Tren Cough). يؤثر على كيمياء الدماغ مسبباً عدوانية مفرطة (Roid Rage) وجنون عظمة.</li>
+                                </ul>
+                            </div>
+
+                            <div class="border-b border-gray-700 pb-4">
+                                <h4 class="font-black text-red-400 text-base mb-2">3. الديكا درابولين (Nandrolone Decanoate)</h4>
+                                <p class="mb-2 leading-relaxed">هرمون للضخامة الجبارة. ميزته الكبرى أنه يزيد من احتباس السوائل داخل "المفاصل" مما يعالج آلام الأوزان الثقيلة تماماً.</p>
+                                <ul class="list-disc list-inside text-xs space-y-1 text-gray-400 ml-2">
+                                    <li><span class="text-white">الضريبة:</span> يقمع الهرمون الطبيعي بقسوة لشهور طويلة (Deca Dick - ضعف جنسي شديد إذا لم يؤخذ معه تستوستيرون). يرفع هرمون البرولاكتين (هرمون اللبن).</li>
+                                </ul>
+                            </div>
+
+                            <div class="border-b border-gray-700 pb-4">
+                                <h4 class="font-black text-red-400 text-base mb-2">4. الدينابول (Dianabol / Methandrostenolone)</h4>
+                                <p class="mb-2 leading-relaxed">حبوب فموية صممها دكتور أمريكي في الخمسينات. تعطي زيادة وهمية في الوزن (قد تزيد 10 كيلو في شهر، معظمها احتباس مياه وقوة جبارة مؤقتة).</p>
+                                <ul class="list-disc list-inside text-xs space-y-1 text-gray-400 ml-2">
+                                    <li><span class="text-white">الضريبة:</span> لأنها حبوب، فهي C17-Alpha Alkylated (معدلة لتمر من الكبد دون أن تدمر)، وهذا يسبب ضغط وسمية شديدة جداً على الكبد (Hepatotoxicity) ويرفع إنزيمات الكبد للسماء، ويرفع ضغط الدم بشدة.</li>
+                                </ul>
+                            </div>
+
+                            <div class="pb-2">
+                                <h4 class="font-black text-red-400 text-base mb-2">5. هرمون النمو (HGH) والأنسولين (Insulin)</h4>
+                                <p class="mb-2 leading-relaxed"><strong>الـ HGH:</strong> يجدد الخلايا، يكسر الدهون، ولكن الجرعات الكبيرة تسبب نمو الأعضاء الداخلية (Palumboism - بروز بطن لاعبي كمال الأجسام كالحوامل) ونمو عظام الفك والجمجمة.</p>
+                                <p class="mb-2 leading-relaxed"><strong>الأنسولين:</strong> أخطر هرمون في اللعبة. يُستخدم لإدخال الكاربوهيدرات للعضلة بالقوة الجبرية لأقصى ضخامة. <span class="text-red-400 font-bold">جرعة زائدة طفيفة من الأنسولين تُدخلك في غيبوبة نقص سكر (Hypoglycemia) قد تنتهي بالوفاة فوراً.</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. PCT & Organ Support -->
+            <div class="glass rounded-2xl mb-8 border border-purple-500/40 overflow-hidden shadow-lg">
+                <button class="w-full p-4 text-right flex justify-between bg-dark-800/80 hover:bg-dark-700 transition" onclick="toggleAccordion('acc-pct')">
+                    <h3 class="font-black text-purple-400 text-lg"><i class="fas fa-recycle ml-2"></i> الحماية والتنظيف (PCT & Support)</h3><i class="fas fa-chevron-down accordion-icon"></i>
+                </button>
+                <div id="acc-pct" class="accordion-content px-5 bg-dark-900/90">
+                    <div class="py-5 text-sm text-gray-300 space-y-5">
+                        <div class="border-b border-gray-700 pb-3">
+                            <h4 class="font-black text-purple-300 text-base mb-1">1. مضادات الأرمطة (Aromatase Inhibitors - AI)</h4>
+                            <p class="mb-1 leading-relaxed">أدوية مثل <strong>Arimidex</strong> و <strong>Aromasin</strong>. تُؤخذ أثناء الكورس لمنع إنزيم الأروماتيز من تحويل التستوستيرون الزائد إلى استروجين (لمنع التثدي واحتباس الماء القاسي).</p>
+                        </div>
+                        <div class="border-b border-gray-700 pb-3">
+                            <h4 class="font-black text-purple-300 text-base mb-1">2. أدوية التنظيف (SERMs)</h4>
+                            <p class="mb-1 leading-relaxed"><strong>النولفاديكس (Nolvadex):</strong> يقفل مستقبلات الاستروجين في الثدي. <strong>الكلوميد (Clomid):</strong> يصدم الغدة النخامية لإفراز LH و FSH لتعود الخصية للعمل بعد الكورس.</p>
+                        </div>
+                        <div class="border-b border-gray-700 pb-3">
+                            <h4 class="font-black text-purple-300 text-base mb-1">3. البريجنيل (HCG)</h4>
+                            <p class="mb-1 leading-relaxed">هرمون يُستخلص من بول الحوامل. يقلد عمل إشارة الـ LH من المخ. يُستخدم للحفاظ على حجم الخصية من الانكماش أثناء الكورسات الطويلة.</p>
+                        </div>
+                        <div class="pb-2">
+                            <h4 class="font-black text-purple-300 text-base mb-1">4. حماية الكبد والأعضاء (Organ Support)</h4>
+                            <p class="mb-1 leading-relaxed"><strong>TUDCA:</strong> أقوى مركب طبي لتنظيف وتجديد خلايا الكبد التالفة من المنشطات الفموية. <strong>NAC:</strong> مضاد أكسدة قوي جداً يدعم الكبد والكلى. <strong>Milk Thistle:</strong> عشبة شوك الحليب لحماية إنزيمات الكبد العادية.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 6: PROGRESS & BACKUP ==================== -->
+        <section id="view-progress" class="app-section">
+            <h2 class="text-2xl font-black mb-6 border-r-4 border-brand pr-3">متابعة التطور</h2>
+            <div class="glass p-5 rounded-3xl mb-6 shadow-xl">
+                <div class="flex gap-2 mb-4">
+                    <input type="number" id="new-weight-log" placeholder="وزن اليوم (كجم)" step="0.1" class="flex-1 bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 font-bold text-center outline-none focus:border-brand">
+                    <button onclick="logNewWeight()" class="bg-brand text-white font-bold px-6 rounded-xl shadow-lg"><i class="fas fa-plus"></i></button>
+                </div>
+            </div>
+            <div class="glass p-4 rounded-3xl w-full h-64 relative mb-6 shadow-xl">
+                <canvas id="weightChart"></canvas>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Overlay & Bottom Sheet for Anatomy (Deep Biomechanics) -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/70 z-[60] backdrop-blur-md" onclick="closeMuscleModal()"></div>
+    <div id="anatomy-modal" class="fixed bottom-0 left-0 w-full bg-dark-900 border-t border-brand rounded-t-[2.5rem] z-[70] p-6 shadow-[0_-15px_50px_rgba(0,0,0,0.8)] max-h-[90vh] overflow-y-auto">
+        <div class="w-16 h-1.5 bg-gray-700 rounded-full mx-auto mb-6"></div>
+        <div class="flex items-center gap-4 mb-3">
+            <div class="bg-dark-800 p-3 rounded-2xl border border-brand/30">
+                <i id="modal-icon" class="fas fa-dumbbell text-2xl text-brand"></i>
+            </div>
+            <h3 id="modal-title" class="text-2xl font-black text-white">اسم العضلة</h3>
+        </div>
+        
+        <div class="bg-dark-800/50 p-4 rounded-xl border border-gray-800 mb-5">
+            <p class="text-xs text-gray-300 leading-relaxed mb-2"><strong class="text-brand">المنشأ (Origin):</strong> <span id="modal-origin">...</span></p>
+            <p class="text-xs text-gray-300 leading-relaxed"><strong class="text-brand">الاندماج (Insertion):</strong> <span id="modal-insertion">...</span></p>
+        </div>
+        
+        <p id="modal-target" class="text-sm text-gray-300 mb-6 pb-4 border-b border-gray-800 leading-relaxed">وصف العضلة والهدف منها.</p>
+        
+        <h4 class="font-black text-white mb-4 text-lg border-r-2 border-brand pr-2">التمارين المعزولة للنسيج:</h4>
+        <ul id="modal-exercises" class="space-y-3 mb-6">
+            <!-- Populated via JS -->
+        </ul>
+        
+        <div class="bg-gradient-to-br from-brand/10 to-dark-800 border border-brand/40 p-4 rounded-xl shadow-inner">
+            <h4 class="font-black text-brand text-sm mb-2"><i class="fas fa-crosshairs"></i> الميكانيكا الحيوية والـ Form:</h4>
+            <p id="modal-tips" class="text-xs text-gray-300 leading-relaxed"></p>
+        </div>
+        <button onclick="closeMuscleModal()" class="w-full mt-6 bg-dark-800 hover:bg-gray-700 border border-gray-600 text-white font-black py-4 rounded-xl transition shadow-lg">استمرار</button>
+    </div>
+
+    <!-- Bottom Navigation Bar (6 Items) -->
+    <div class="fixed bottom-0 left-0 w-full glass border-t border-gray-800 pb-safe pt-2 px-1 sm:px-4 z-50">
+        <div class="flex justify-between items-center h-14 max-w-md mx-auto relative pb-2">
+            <button onclick="switchView('home', this)" class="nav-item active flex flex-col items-center gap-1 relative"><i class="fas fa-home text-lg"></i><span class="text-[9px] font-bold">الرئيسية</span><div class="nav-indicator absolute -bottom-2 w-1.5 h-1.5 rounded-full bg-brand opacity-0 transition-opacity"></div></button>
+            <button onclick="switchView('anatomy', this)" class="nav-item flex flex-col items-center gap-1 relative"><i class="fas fa-street-view text-lg text-brand"></i><span class="text-[9px] font-bold text-brand">التشريح</span><div class="nav-indicator absolute -bottom-2 w-1.5 h-1.5 rounded-full bg-brand opacity-0 transition-opacity"></div></button>
+            <button onclick="switchView('workout', this)" class="nav-item flex flex-col items-center gap-1 relative"><i class="fas fa-dumbbell text-lg"></i><span class="text-[9px] font-bold">التمرين</span><div class="nav-indicator absolute -bottom-2 w-1.5 h-1.5 rounded-full bg-brand opacity-0 transition-opacity"></div></button>
+            <button onclick="switchView('nutrition', this)" class="nav-item flex flex-col items-center gap-1 relative"><i class="fas fa-shopping-basket text-lg"></i><span class="text-[9px] font-bold">التغذية</span><div class="nav-indicator absolute -bottom-2 w-1.5 h-1.5 rounded-full bg-brand opacity-0 transition-opacity"></div></button>
+            <button onclick="switchView('vault', this)" class="nav-item flex flex-col items-center gap-1 relative"><i class="fas fa-biohazard text-lg"></i><span class="text-[9px] font-bold">الخزنة</span><div class="nav-indicator absolute -bottom-2 w-1.5 h-1.5 rounded-full bg-brand opacity-0 transition-opacity"></div></button>
+            <button onclick="switchView('progress', this)" class="nav-item flex flex-col items-center gap-1 relative"><i class="fas fa-chart-line text-lg"></i><span class="text-[9px] font-bold">تطوري</span><div class="nav-indicator absolute -bottom-2 w-1.5 h-1.5 rounded-full bg-brand opacity-0 transition-opacity"></div></button>
+        </div>
+    </div>
+
+    <!-- MAIN APP JAVASCRIPT LOGIC -->
+    <script>
+        function switchView(viewId, btnElement) {
+            document.querySelectorAll('.app-section').forEach(el => el.classList.remove('active'));
+            document.getElementById('view-' + viewId).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('active'); el.querySelector('.nav-indicator').style.opacity = '0';
+                if(el.querySelector('span').innerText === 'التشريح') { el.classList.remove('text-brand'); el.querySelector('i').classList.remove('text-brand'); }
+            });
+            btnElement.classList.add('active');
+            btnElement.querySelector('.nav-indicator').style.opacity = '1';
+            if(viewId === 'anatomy') { btnElement.classList.add('text-brand'); btnElement.querySelector('i').classList.add('text-brand'); }
+            if(viewId === 'progress') initChart();
+            window.scrollTo(0,0);
+        }
+
+        // --- Deep Anatomy DB ---
+        const muscleDB = {
+            'upper-chest': {
+                name: "الصدر العلوي (Clavicular Head)", icon: "fas fa-expand",
+                origin: "النصف الداخلي لعظمة الترقوة (Clavicle).", insertion: "الشفة الخارجية لتلم ذات الرأسين في عظمة العضد.",
+                target: "بناء الامتلاء العلوي للصدر وربطه بمظهر الكتف، مما يعطي مظهر الدرع.",
+                exercises: [ { name: "بنش عالي دمبل (Incline DB Press)", desc: "أفضل تمرين للضخامة." }, { name: "تفتيح كابل عالي من الأسفل للأعلى", desc: "عزل وربط قوي." } ],
+                tips: "علمياً، أفضل زاوية لاستهداف الألياف العلوية دون إشراك الكتف الأمامي هي 30 إلى 45 درجة فقط. اجعل كوعك للداخل قليلاً لحماية المفصل، وادفع الوزن للأعلى وللداخل كأنك تحاول عصر العضلة."
+            },
+            'mid-chest': {
+                name: "الصدر الأوسط والسفلي (Sternal Head)", icon: "fas fa-compress",
+                origin: "عظمة القص (Sternum) والغضاريف الضلعية.", insertion: "عظمة العضد.",
+                target: "الكتلة العضلية الرئيسية الأكبر، مسؤولة عن بروز الصدر للأمام وقطع الخط السفلي.",
+                exercises: [ { name: "بنش مستوي بار (Flat Bench Press)", desc: "الملك لبناء الكتلة." }, { name: "الغطس (Dips)", desc: "يستهدف الألياف السفلية بقوة." } ],
+                tips: "سر الأداء هو الـ Retraction (ضم لوحي الكتف للخلف وللأسفل) وتثبيتهما بالدكة، هذا يعزل الصدر تماماً ويمنع تمزق أربطة الكتف. انزل بالوزن حتى يلمس أسفل حلمة الصدر."
+            },
+            'front-delt': {
+                name: "الكتف الأمامي (Anterior Deltoid)", icon: "fas fa-arrow-up",
+                origin: "الثلث الخارجي لعظمة الترقوة.", insertion: "الحدبة الدالية في عظمة العضد.",
+                target: "قوة الدفع الأمامية وإعطاء الكتف المظهر المكور من الأمام.",
+                exercises: [ { name: "تجميع كتف بالدمبلز (Overhead Press)", desc: "أساس ضخامة الكتف." } ],
+                tips: "لا تفتح كوعك بزاوية 90 درجة صريحة، اجعل كوعك للأمام بزاوية 30-45 درجة (في مستوى لوح الكتف Scapular Plane) لتجنب انحشار أوتار الكتف (Impingement)."
+            },
+            'rear-delt': {
+                name: "الكتف الخلفي (Posterior Deltoid)", icon: "fas fa-arrow-down",
+                origin: "شوكة لوح الكتف (Spine of Scapula).", insertion: "الحدبة الدالية في عظمة العضد.",
+                target: "سحب الأكتاف للخلف لتعديل الوقفة (Posture) وإعطاء مظهر 3D للكتف من الجانب.",
+                exercises: [ { name: "فيس بول (Face Pulls)", desc: "سحب الكابل للوجه." }, { name: "رفرفة خلفي دمبلز", desc: "انحناء وسحب للخلف." } ],
+                tips: "هذه عضلة صغيرة جداً وتُرهق بسرعة. لا تستخدم أوزان ثقيلة. استخدم وزن خفيف جداً وركز على 'العصر' في نهاية الحركة لثانية كاملة بتكرارات من 15-20."
+            },
+            'lats': {
+                name: "المجانص (Latissimus Dorsi)", icon: "fas fa-plane",
+                origin: "الفقرات الصدرية السفلية والقطنية والورك.", insertion: "تلم ذات الرأسين في عظمة العضد (تحت الإبط).",
+                target: "أكبر عضلة في الظهر، مسؤولة عن التعريض وإعطاء شكل حرف V.",
+                exercises: [ { name: "عقلة واسع (Pull-ups)", desc: "بناء العرض الأساسي." }, { name: "سحب عالي و تجديف بار", desc: "لسمك الظهر الداخلي." } ],
+                tips: "تخيل أن ذراعك مجرد 'خطاف'. السحب يجب أن يكون باستخدام (كوعك) للأسفل وللخلف، وليس بـ (كف يدك)، هذا سيلغي عمل البايسبس وينقل الحمل 100% للمجانص."
+            },
+            'traps': {
+                name: "الترابيس (Trapezius)", icon: "fas fa-mountain",
+                origin: "قاعدة الجمجمة والفقرات العنقودية.", insertion: "عظمة الترقوة ولوح الكتف.",
+                target: "بناء سمك الرقبة وأعلى الظهر، تُعطي مظهر القوة الوحشية.",
+                exercises: [ { name: "شراغز بالدمبلز (Dumbbell Shrugs)", desc: "رفع الأكتاف للأذن." } ],
+                tips: "خطأ شائع: لف الكتف بشكل دائري أثناء الشراغز (يمزق الأوتار). الحركة الصحيحة هي رفع الكتف مستقيماً للأعلى، العصر لثانيتين، ثم النزول ببطء."
+            },
+            'lower-back': {
+                name: "القطنية (Erector Spinae)", icon: "fas fa-anchor",
+                origin: "عظمة العجز والورك.", insertion: "الأضلاع والفقرات.",
+                target: "أهم عضلة داعمة للجذع والعمود الفقري. بدون قطنية قوية لا يمكنك حمل أوزان في أي تمرين.",
+                exercises: [ { name: "ديدليفت (Deadlift)", desc: "أقوى تمرين لبناء القوة الشاملة." } ],
+                tips: "في الديدليفت: ظهرك يجب أن يكون مستقيماً (Neutral Spine). لا تقوس ظهرك للداخل أبداً. الرفع يكون عن طريق دفع الأرض بالقدم (Leg Drive) ودفع الحوض للأمام."
+            },
+            'biceps': {
+                name: "البايسبس (Biceps Brachii)", icon: "fas fa-hand-rock",
+                origin: "لوح الكتف (رأسين: طويلة وقصيرة).", insertion: "عظمة الكعبرة في الساعد.",
+                target: "مسؤولة عن ثني الكوع (Flexion) وتدوير الساعد (Supination).",
+                exercises: [ { name: "تبادل دمبلز مع دوران", desc: "يشغل الرأسين بالتساوي." }, { name: "بايسبس بار زجزاج", desc: "للحمل الثقيل بأمان على الرسغ." } ],
+                tips: "ثبت كوعك بجانب ضلوعك كأنه مسمر. لا ترفع كوعك للأمام أثناء رفع الوزن لأن هذا ينقل الحمل للكتف الأمامي. اعصر العضلة فوق."
+            },
+            'triceps': {
+                name: "الترايسبس (Triceps Brachii)", icon: "fas fa-hand-paper",
+                origin: "لوح الكتف وعظمة العضد (3 رؤوس).", insertion: "عظمة الزند في الكوع.",
+                target: "تشكل 70% من حجم الذراع الإجمالي (الذراع الضخم يعتمد على الترايسبس وليس البايسبس).",
+                exercises: [ { name: "سحب حبل كابل", desc: "للألياف الجانبية." }, { name: "فرنساوي بار زجزاج (Skullcrushers)", desc: "للرأس الطويلة (أكبر جزء)." } ],
+                tips: "المد الحركي الكامل. افرد الكوع للآخر أسفل واعصر العضلة، ولا تدع الوزن يرفع يدك للأعلى بسرعة، قاوم الوزن في النزول (Eccentric)."
+            },
+            'abs': {
+                name: "عضلات البطن (Rectus Abdominis)", icon: "fas fa-cubes",
+                origin: "عظمة العانة (Pubic Crest).", insertion: "الغضاريف الضلعية (الخامس للسابع).",
+                target: "طحن الجذع للأمام وحماية الأعضاء الداخلية. تظهر مع تقليل نسبة الدهون.",
+                exercises: [ { name: "كرانشز كابل بوزن", desc: "لضخامة مكعبات البطن." }, { name: "رفع رجلين معلق", desc: "للألياف السفلية." } ],
+                tips: "تمارين البطن العادية (بدون أوزان) تزيد التحمل فقط. لزيادة (حجم) مكعبات البطن لتبرز من تحت الجلد، يجب تدريبها بأوزان على الكابل (8-12 عدة)."
+            },
+            'quads': {
+                name: "أماميات الرجل (Quadriceps)", icon: "fas fa-bolt",
+                origin: "عظمة الفخذ والحوض (4 رؤوس).", insertion: "صابونة الركبة وعظمة القصبة.",
+                target: "أكبر عضلة منفردة. مسؤولة عن فرد الركبة بقوة. تمرينها يفرز التستوستيرون بقوة.",
+                exercises: [ { name: "سكوات حر بالبار", desc: "ملك التمارين." }, { name: "مكبس الرجل (Leg Press)", desc: "لتحميل أوزان هائلة." } ],
+                tips: "المدى الحركي هو كل شيء. 'السكوات العميق' (النزول تحت زاوية 90) يفعل الألياف بشكل أعمق ويحمي الركبة أكثر من النزول النصف، بشرط أن يكون الظهر مستقيماً."
+            },
+            'hamstrings': {
+                name: "خلفيات الرجل (Hamstrings)", icon: "fas fa-shoe-prints",
+                origin: "عظمة الحوض (عظم الجلوس).", insertion: "عظام الساق (تحت الركبة).",
+                target: "ثني الركبة وفرد الحوض. ضرورية لتوازن قوة الرجل ومنع تمزق الرباط الصليبي.",
+                exercises: [ { name: "ديدليفت روماني (RDL)", desc: "يطيل ويبني العضلة بقوة." }, { name: "سحب خلفي جهاز", desc: "للعزل المباشر للركبة." } ],
+                tips: "في الـ RDL: ادفع حوضك ومؤخرتك للخلف قدر المستطاع (Hinge) بدلاً من الانحناء للأسفل، ستشعر بشد قوي جداً في الخلفيات، هنا توقف واصعد."
+            },
+            'calves': {
+                name: "السمانة (Gastrocnemius & Soleus)", icon: "fas fa-shoe-prints",
+                origin: "خلف الركبة.", insertion: "وتر أخيل في كعب القدم.",
+                target: "دفع القدم لأسفل. عضلة كثيفة الألياف عنيدة جداً في النمو.",
+                exercises: [ { name: "سمانة واقف بوزن", desc: "يستهدف العضلة الكبيرة العلوية." }, { name: "سمانة جالس", desc: "يستهدف العضلة الداخلية." } ],
+                tips: "لا تقم بنط الوزن بسرعة (Bouncing). انزل ببطء شديد (Stretch) واثبت ثانية بالأسفل، ثم اصعد بقوة واعصر العضلة بأعلى نقطة لثانيتين. هذا يدمر الألياف العميقة لكي تنمو."
+            },
+            'glutes': {
+                name: "عضلات الألوية (Glutes)", icon: "fas fa-globe",
+                origin: "الحوض والعجز.", insertion: "عظمة الفخذ.",
+                target: "أقوى عضلة دافعة في الجسم، مسؤولة عن قوة السكوات والديدليفت.",
+                exercises: [ { name: "Hip Thrusts", desc: "أفضل عزل مباشر." }, { name: "سكوات عميق", desc: "بناء أساسي." } ],
+                tips: "ادفع بـ 'كعب' قدمك أثناء السكوات والديدليفت لتفعيل العضلة، وقم بإنهاء الحركة بعصر الحوض للأمام بقوة (Lockout)."
+            }
+        };
+
+        function switchAnatomy(view) {
+            document.getElementById('anatomy-front').classList.add('hidden'); document.getElementById('anatomy-back').classList.add('hidden');
+            document.getElementById('btn-ana-front').className = "flex-1 text-gray-400 py-2.5 rounded-lg font-black text-sm transition";
+            document.getElementById('btn-ana-back').className = "flex-1 text-gray-400 py-2.5 rounded-lg font-black text-sm transition";
+            document.getElementById('anatomy-' + view).classList.remove('hidden');
+            document.getElementById('btn-ana-' + view).className = "flex-1 bg-brand text-white py-2.5 rounded-lg font-black text-sm shadow transition";
+        }
+
+        function openMuscle(id) {
+            const data = muscleDB[id]; if(!data) return;
+            document.getElementById('modal-icon').className = data.icon + " text-2xl text-brand";
+            document.getElementById('modal-title').innerText = data.name;
+            document.getElementById('modal-origin').innerText = data.origin;
+            document.getElementById('modal-insertion').innerText = data.insertion;
+            document.getElementById('modal-target').innerText = data.target;
+            
+            let listHtml = '';
+            data.exercises.forEach(ex => {
+                listHtml += `<li class="bg-dark-800/80 p-3 rounded-xl border border-gray-700">
+                                <h5 class="text-brand font-black text-sm">${ex.name}</h5>
+                                <p class="text-xs text-gray-400 mt-1">${ex.desc}</p>
+                             </li>`;
+            });
+            document.getElementById('modal-exercises').innerHTML = listHtml;
+            document.getElementById('modal-tips').innerText = data.tips;
+            document.getElementById('modal-overlay').classList.add('open');
+            document.getElementById('anatomy-modal').classList.add('open');
+            if(navigator.vibrate) navigator.vibrate([40, 30, 40]); 
+        }
+
+        function closeMuscleModal() { document.getElementById('anatomy-modal').classList.remove('open'); document.getElementById('modal-overlay').classList.remove('open'); }
+
+        // --- 1RM Calculator Logic ---
+        function calculate1RM() {
+            let weight = parseFloat(document.getElementById('calc-weight').value);
+            let reps = parseFloat(document.getElementById('calc-reps').value);
+            if(weight > 0 && reps > 0) {
+                // Brzycki Formula: 1RM = Weight × (36 / (37 - Reps))
+                let oneRM = weight * (36 / (37 - reps));
+                if(reps === 1) oneRM = weight;
+                document.getElementById('val-1rm').innerText = Math.round(oneRM);
+                document.getElementById('result-1rm').classList.remove('hidden');
+            }
+        }
+
+        // --- Core App Logic (Water, Macros, Checklists) ---
+        function toggleAccordion(id) {
+            const content = document.getElementById(id); const icon = content.previousElementSibling.querySelector('.accordion-icon');
+            if (content.classList.contains('open')) { content.classList.remove('open'); icon.classList.remove('rotate'); } 
+            else { content.classList.add('open'); icon.classList.add('rotate'); }
+        }
+
+        function switchWorkout(day) {
+            document.getElementById('list-push').classList.add('hidden'); document.getElementById('list-pull').classList.add('hidden'); document.getElementById('list-legs').classList.add('hidden');
+            ['btn-push', 'btn-pull', 'btn-legs'].forEach(btn => document.getElementById(btn).className = 'flex-1 bg-dark-800 text-gray-400 py-3 px-4 rounded-xl font-bold text-sm whitespace-nowrap border border-gray-700');
+            document.getElementById('list-' + day).classList.remove('hidden');
+            let activeColor = 'bg-brand text-white border-brand';
+            if(day === 'pull') activeColor = 'bg-blue-600 text-white border-blue-600'; if(day === 'legs') activeColor = 'bg-red-600 text-white border-red-600';
+            document.getElementById('btn-' + day).className = `flex-1 ${activeColor} py-3 px-4 rounded-xl font-bold text-sm shadow-lg whitespace-nowrap border`;
+        }
+
+        let todayStr = new Date().toDateString();
+        function checkDailyReset() {
+            let savedDate = localStorage.getItem('shady_date');
+            if (savedDate !== todayStr) {
+                let streak = parseInt(localStorage.getItem('shady_streak')) || 0;
+                let wasPerfectYesterday = localStorage.getItem('shady_perfect_yesterday') === 'true';
+                if (savedDate) { 
+                    let daysDiff = Math.floor((new Date(todayStr) - new Date(savedDate)) / (1000 * 60 * 60 * 24));
+                    if (daysDiff === 1 && wasPerfectYesterday) {} else { streak = 0; }
+                }
+                localStorage.setItem('shady_streak', streak); localStorage.setItem('shady_water', 0); localStorage.setItem('shady_perfect_yesterday', 'false'); localStorage.setItem('shady_date', todayStr);
+                document.querySelectorAll('#recovery-checklist input').forEach(cb => { cb.checked = false; localStorage.removeItem('shady_cb_' + cb.id); });
+            } else {
+                document.querySelectorAll('#recovery-checklist input').forEach(cb => { cb.checked = localStorage.getItem('shady_cb_' + cb.id) === 'true'; });
+            }
+            updateStreakUI(); updateScore(); updateWaterUI();
+        }
+
+        function updateStreakUI() {
+            let streak = parseInt(localStorage.getItem('shady_streak')) || 0; let isPerfectToday = localStorage.getItem('shady_perfect_today') === 'true';
+            let displayStreak = isPerfectToday ? streak + 1 : streak;
+            document.getElementById('streak-count').innerText = displayStreak;
+            if (displayStreak > 0) document.getElementById('streak-icon').classList.add('fire-active'); else document.getElementById('streak-icon').classList.remove('fire-active');
+        }
+
+        function updateScore() {
+            const cbs = document.querySelectorAll('#recovery-checklist input'); let count = 0;
+            cbs.forEach(cb => { if(cb.checked) count++; localStorage.setItem('shady_cb_' + cb.id, cb.checked); });
+            let percent = (count / 4) * 100; document.getElementById('score-text').innerText = percent + '%';
+            let bar = document.getElementById('score-bar'); bar.style.width = `${percent}%`;
+            if(count === 4) { bar.className = "bg-green-500 h-3 rounded-full transition-all duration-700"; localStorage.setItem('shady_perfect_today', 'true'); localStorage.setItem('shady_perfect_yesterday', 'true'); } 
+            else { bar.className = "bg-brand h-3 rounded-full transition-all duration-700"; localStorage.setItem('shady_perfect_today', 'false'); localStorage.setItem('shady_perfect_yesterday', 'false'); }
+            updateStreakUI();
+        }
+
+        let waterTotal = parseInt(localStorage.getItem('shady_water')) || 0;
+        function updateWaterUI() { document.getElementById('water-text').innerText = waterTotal; document.getElementById('water-fill').style.height = `${Math.min((waterTotal / 4000) * 100, 100)}%`; }
+        function addWater(amount) { waterTotal += amount; localStorage.setItem('shady_water', waterTotal); updateWaterUI(); }
+        function resetWater() { waterTotal = 0; localStorage.setItem('shady_water', 0); updateWaterUI(); }
+
+        const exercises = ['bench', 'squat', 'deadlift', 'row', 'shoulder', 'pulldown'];
+        function loadPRs() { exercises.forEach(ex => { let saved = localStorage.getItem('shady_pr_' + ex); if(saved) document.getElementById('pr-' + ex).value = saved; }); }
+        function savePR(ex, e) {
+            const val = document.getElementById('pr-' + ex).value;
+            if(val) { localStorage.setItem('shady_pr_' + ex, val); let btn = e.currentTarget; let ogHtml = btn.innerHTML; btn.innerHTML = '<i class="fas fa-check-double text-green-400"></i>'; setTimeout(() => btn.innerHTML = ogHtml, 1500); }
+        }
+
+        function calcMacrosInternal(w) {
+            const cals = Math.round(w * 40.5); const p = Math.round(w * 2.1); const f = Math.round(w * 1); const c = Math.round((cals - (p*4 + f*9)) / 4);
+            document.getElementById('dash-weight').innerHTML = `${w} <span class="text-sm text-gray-400">كجم</span>`; document.getElementById('dash-cals').innerText = cals;
+            document.getElementById('calc-prot').innerText = p + 'g'; document.getElementById('calc-carb').innerText = c + 'g'; document.getElementById('calc-fat').innerText = f + 'g';
+        }
+        function calculateMacros() {
+            const val = parseFloat(document.getElementById('smart-weight').value);
+            if(val > 50) { localStorage.setItem('shady_weight_latest', val); calcMacrosInternal(val); logNewWeight(val); document.getElementById('smart-weight').value = ''; }
+        }
+
+        let weightChart; let weightHistory = JSON.parse(localStorage.getItem('shady_weight_history')) || [{date: new Date().toDateString(), weight: 84.0, fullDate: Date.now()}];
+        function logNewWeight(passedVal = null) {
+            const val = passedVal || parseFloat(document.getElementById('new-weight-log').value);
+            if(!val) return;
+            weightHistory.push({ date: new Date().toLocaleDateString('en-GB').slice(0,5), weight: val, fullDate: new Date().getTime() });
+            localStorage.setItem('shady_weight_history', JSON.stringify(weightHistory)); localStorage.setItem('shady_weight_latest', val);
+            calcMacrosInternal(val); document.getElementById('new-weight-log').value = ''; initChart();
+        }
+
+        function initChart() {
+            if(weightChart) weightChart.destroy();
+            const ctx = document.getElementById('weightChart').getContext('2d'); const chartData = [...weightHistory].sort((a,b) => (a.fullDate || 0) - (b.fullDate || 0));
+            weightChart = new Chart(ctx, { type: 'line', data: { labels: chartData.map(d => d.date), datasets: [{ label: 'الوزن (كجم)', data: chartData.map(d => d.weight), borderColor: '#d97706', backgroundColor: 'rgba(217, 119, 6, 0.2)', borderWidth: 3, pointBackgroundColor: '#ffffff', fill: true, tension: 0.4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9ca3af' } }, x: { grid: { display: false }, ticks: { color: '#9ca3af' } } } } });
+        }
+
+        let timerInt; let timeLeft = 0;
+        function startTimer(sec) { clearInterval(timerInt); timeLeft = sec; updateTimerUI(); timerInt = setInterval(() => { timeLeft--; updateTimerUI(); if(timeLeft <= 0) { clearInterval(timerInt); if(navigator.vibrate) navigator.vibrate([200, 100, 200]); } }, 1000); }
+        function updateTimerUI() { const m = Math.floor(timeLeft / 60).toString().padStart(2, '0'); const s = (timeLeft % 60).toString().padStart(2, '0'); document.getElementById('timer-display').innerText = `${m}:${s}`; document.getElementById('timer-display').className = timeLeft === 0 ? "text-xl font-black font-mono text-red-500" : "text-xl font-black font-mono text-white"; }
+
+        window.onload = () => { checkDailyReset(); loadPRs(); calcMacrosInternal(parseFloat(localStorage.getItem('shady_weight_latest')) || 84.0); initChart(); document.querySelector('.nav-item.active .nav-indicator').style.opacity = '1'; };
+    </script>
+</body>
+</html>
